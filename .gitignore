@@ -1,0 +1,14 @@
+# Dependencies and build output
+node_modules
+dist
+dev-dist
+
+# Local settings and secrets
+*.local
+.env
+.env.*
+.vercel
+
+# Personal backups made during the v2 upgrade (kept on this computer only)
+backup-browser-data.json
+backup-v1-plain-js.zip
