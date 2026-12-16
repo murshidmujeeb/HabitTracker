@@ -4,6 +4,7 @@ import App from './App';
 import './lib/install'; // start listening for the browser's install prompt right away
 import { initSync } from './lib/sync';
 import { applyTheme } from './lib/theme';
+import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import './styles.css';
 
 applyTheme();

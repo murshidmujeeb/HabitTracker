@@ -1,27 +1,28 @@
-export type Theme = 'system' | 'light' | 'dark';
+// Dark is the default look. People can switch to light, or "Auto" to follow the device.
+export type Theme = 'dark' | 'light' | 'system';
 
 const KEY = 'habitTracker.theme';
-const BAR_COLORS = { light: '#f6f5f2', dark: '#0f0f12' };
-const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+const BAR_COLORS = { light: '#eef1e7', dark: '#070806' };
+const lightQuery = window.matchMedia('(prefers-color-scheme: light)');
 
 export const getTheme = (): Theme => {
   const saved = localStorage.getItem(KEY);
-  return saved === 'light' || saved === 'dark' ? saved : 'system';
+  return saved === 'light' || saved === 'system' ? saved : 'dark';
 };
 
 export const applyTheme = (theme: Theme = getTheme()) => {
   const root = document.documentElement;
-  if (theme === 'system') delete root.dataset.theme;
+  if (theme === 'dark') delete root.dataset.theme;
   else root.dataset.theme = theme;
-  const dark = theme === 'dark' || (theme === 'system' && darkQuery.matches);
+  const light = theme === 'light' || (theme === 'system' && lightQuery.matches);
   // Colors the phone's status bar / browser bar to match.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? BAR_COLORS.dark : BAR_COLORS.light);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? BAR_COLORS.light : BAR_COLORS.dark);
 };
 
 export const setTheme = (theme: Theme) => {
-  if (theme === 'system') localStorage.removeItem(KEY);
+  if (theme === 'dark') localStorage.removeItem(KEY);
   else localStorage.setItem(KEY, theme);
   applyTheme(theme);
 };
 
-darkQuery.addEventListener('change', () => applyTheme());
+lightQuery.addEventListener('change', () => applyTheme());

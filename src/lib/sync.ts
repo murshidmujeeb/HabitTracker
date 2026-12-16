@@ -124,6 +124,12 @@ interface HabitRow {
   name: string;
   emoji: string | null;
   color: string | null;
+  kind: string | null;
+  target: number | null;
+  unit: string | null;
+  schedule: unknown;
+  time: string | null;
+  cue: string | null;
   position: number | null;
   created_on: DayKey;
   deleted: boolean;
@@ -135,6 +141,9 @@ interface LogRow {
   habit_id: string;
   day: DayKey;
   done: boolean;
+  value: number | null;
+  skipped: boolean | null;
+  note: string | null;
   updated_at: string;
   synced_at: string;
 }
@@ -156,6 +165,12 @@ const upload = async (userId: string) => {
     name: h.name,
     emoji: h.emoji,
     color: h.color,
+    kind: h.kind,
+    target: h.target,
+    unit: h.unit,
+    schedule: h.schedule,
+    time: h.time,
+    cue: h.cue,
     position: h.position,
     created_on: h.created,
     deleted: h.deleted,
@@ -165,7 +180,10 @@ const upload = async (userId: string) => {
     user_id: userId,
     habit_id: l.habitId,
     day: l.day,
-    done: l.done,
+    done: l.value > 0, // read by app v2.0
+    value: l.value,
+    skipped: l.skipped,
+    note: l.note,
     updated_at: iso(l.updatedAt),
   })));
   store.markUploaded(changes);
@@ -200,9 +218,9 @@ const readCursor = (): { habits: string | null; logs: string | null } => {
 const download = async () => {
   const cursor = readCursor();
   const habitRows = await fetchChangedSince<HabitRow>(
-    'habits', 'id,name,emoji,color,position,created_on,deleted,updated_at,synced_at', ['id'], cursor.habits);
+    'habits', 'id,name,emoji,color,kind,target,unit,schedule,time,cue,position,created_on,deleted,updated_at,synced_at', ['id'], cursor.habits);
   const logRows = await fetchChangedSince<LogRow>(
-    'habit_logs', 'habit_id,day,done,updated_at,synced_at', ['habit_id', 'day'], cursor.logs);
+    'habit_logs', 'habit_id,day,done,value,skipped,note,updated_at,synced_at', ['habit_id', 'day'], cursor.logs);
 
   store.applyRemote({
     habits: habitRows.map(r => ({
@@ -210,12 +228,26 @@ const download = async () => {
       name: r.name,
       emoji: r.emoji,
       color: r.color,
+      kind: r.kind,
+      target: r.target === null ? null : Number(r.target),
+      unit: r.unit,
+      schedule: r.schedule,
+      time: r.time,
+      cue: r.cue,
       position: r.position,
       created: r.created_on,
       deleted: r.deleted,
       updatedAt: toMs(r.updated_at),
     })),
-    logs: logRows.map(r => ({ habitId: r.habit_id, day: r.day, done: r.done, updatedAt: toMs(r.updated_at) })),
+    logs: logRows.map(r => ({
+      habitId: r.habit_id,
+      day: r.day,
+      done: r.done,
+      value: r.value === null ? null : Number(r.value),
+      skipped: r.skipped,
+      note: r.note,
+      updatedAt: toMs(r.updated_at),
+    })),
   });
 
   localStorage.setItem(CURSOR_KEY, JSON.stringify({

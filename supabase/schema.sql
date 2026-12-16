@@ -10,6 +10,12 @@ create table if not exists public.habits (
   emoji      text        check (char_length(emoji) <= 16),
   color      text        check (char_length(color) <= 20),
   position   integer,                              -- display order
+  kind       text        check (kind in ('build', 'quit', 'amount')),
+  target     numeric     check (target > 0),       -- daily goal for amount habits
+  unit       text        check (char_length(unit) <= 20),
+  schedule   jsonb,                                -- {"type":"daily"} | {"type":"days","days":[0..6]} | {"type":"weekly","times":n}
+  time       text        check (time in ('morning', 'afternoon', 'evening', 'anytime')),
+  cue        text        check (char_length(cue) <= 120),  -- "After I ..." plan, or the reason for quitting
   created_on date        not null,
   deleted    boolean     not null default false,   -- deleted habits are kept so other devices learn about it
   updated_at timestamptz not null,                 -- when the change was made (device clock)
@@ -22,17 +28,34 @@ alter table public.habits add column if not exists emoji text check (char_length
 alter table public.habits add column if not exists color text check (char_length(color) <= 20);
 alter table public.habits add column if not exists position integer;
 
--- Daily check-offs -----------------------------------------------------------
+-- Upgrading to app v2.1: habit kinds, schedules, time of day and cues.
+alter table public.habits add column if not exists kind text check (kind in ('build', 'quit', 'amount'));
+alter table public.habits add column if not exists target numeric check (target > 0);
+alter table public.habits add column if not exists unit text check (char_length(unit) <= 20);
+alter table public.habits add column if not exists schedule jsonb;
+alter table public.habits add column if not exists time text check (time in ('morning', 'afternoon', 'evening', 'anytime'));
+alter table public.habits add column if not exists cue text check (char_length(cue) <= 120);
+
+-- Daily entries --------------------------------------------------------------
 create table if not exists public.habit_logs (
   user_id    uuid        not null default auth.uid() references auth.users (id) on delete cascade,
   habit_id   text        not null,
   day        date        not null,
-  done       boolean     not null,                 -- un-checking sets this to false
+  done       boolean     not null default false,   -- kept for app v2.0: value > 0
+  value      numeric     check (value >= 0),       -- 1/0 done, an amount, or the number of slips
+  skipped    boolean     not null default false,   -- a planned day off
+  note       text        check (char_length(note) <= 500),
   updated_at timestamptz not null,
   synced_at  timestamptz not null default now(),
   primary key (user_id, habit_id, day),
   foreign key (user_id, habit_id) references public.habits (user_id, id) on delete cascade
 );
+
+-- Upgrading to app v2.1: amounts, skipped days and notes.
+alter table public.habit_logs alter column done set default false;
+alter table public.habit_logs add column if not exists value numeric check (value >= 0);
+alter table public.habit_logs add column if not exists skipped boolean not null default false;
+alter table public.habit_logs add column if not exists note text check (char_length(note) <= 500);
 
 -- Devices ask "what changed since I last looked?", so index by sync time.
 create index if not exists habits_user_synced_idx on public.habits (user_id, synced_at);

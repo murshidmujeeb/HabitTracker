@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Icon } from './Icon';
 
 export interface ToastMessage {
   id: number;
@@ -16,6 +17,7 @@ export function Toast({ toast, onDone }: { toast: ToastMessage | null; onDone: (
   if (!toast) return null;
   return (
     <div className="toast" role="status" key={toast.id}>
+      <Icon name="seal" size={22} fill />
       <span>{toast.text}</span>
       {toast.action && (
         <button
