@@ -4,8 +4,9 @@ Add-Type -AssemblyName System.Drawing
 $out = Join-Path $PSScriptRoot '..\public\icons'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
-$top = [System.Drawing.Color]::FromArgb(139, 124, 255)    # light violet
-$bottom = [System.Drawing.Color]::FromArgb(91, 76, 230)   # deep indigo
+$top = [System.Drawing.Color]::FromArgb(214, 249, 110)    # light lime
+$bottom = [System.Drawing.Color]::FromArgb(180, 230, 52)  # lime
+$ink = [System.Drawing.Color]::FromArgb(17, 21, 10)       # near-black checkmark
 
 function New-RoundedPath([float]$size, [float]$radius) {
   $p = New-Object System.Drawing.Drawing2D.GraphicsPath
@@ -31,7 +32,7 @@ function New-Icon([int]$size, [string]$file, [bool]$rounded, [float]$glyph) {
 
   $s = $size * $glyph
   $o = ($size - $s) / 2
-  $pen = [System.Drawing.Pen]::new([System.Drawing.Color]::White, [single]($s * 0.14))
+  $pen = [System.Drawing.Pen]::new($ink, [single]($s * 0.14))
   $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
   $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
   $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round

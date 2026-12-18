@@ -1,4 +1,4 @@
-export const APP_VERSION = '2.0';
+export const APP_VERSION = '3.0';
 
 // Supabase project used for accounts and sync ("Habit tracker" project).
 // The publishable key is meant to ship inside the app: Row Level Security in

@@ -1,8 +1,56 @@
 # Habit Tracker
 
 A habit tracker that installs like an app on any phone or computer (a Progressive Web App).
-Add habits, check them off each day, and see your streaks and history. It works offline, and
-with an account your habits sync across all your devices.
+It works offline, and with an account your habits sync across all your devices.
+
+## What it does
+
+- **Three kinds of habits.** *Do it* (walk, read), *Amount* (8 glasses of water, 20 minutes,
+  10 pages: tap + to add), and *Quit* (no smoking, no junk food: counts the days you stay strong,
+  and on a tough day you can note what made it hard, to spot patterns).
+- **Flexible schedules.** Every day, chosen weekdays, or a number of times a week. Rest days and
+  days off (sick, travelling) never count against a habit.
+- **Morning, afternoon, evening.** Habits are grouped by time of day, based on your wake-up time.
+- **"After I…" cues.** Each habit can be tied to something you already do, which helps it stick.
+- **Forgiving progress.** *Habit strength* fills up over about 66 good days and only dips a little
+  after a miss, so one bad day never wipes out your progress. A "Get back on track today" nudge
+  appears after a missed day. Streaks are shown, but never shamed. The wording stays simple and
+  kind throughout.
+- **Quick start.** First-run setup asks what you want to work on and when your day starts, then
+  suggests 2–3 starter habits, shows what they add up to in a year ("Your year ahead": 20 minutes
+  of walking a day is about 122 hours) and ends with a *Hold to commit* button. More ideas live on
+  the Habits tab.
+- **Rewards.** Nine 3D keepsakes for milestones: the first check-in, 3, 7, 21 and 66 in a row,
+  a perfect week, coming back the day after a miss, 100 check-ins, and a week free on a quit habit.
+  Each one is celebrated once (with a share image), and the collection lives in Profile. Rewards are
+  worked out from the habit history, so they follow your account to other devices.
+- **Weekly recap.** On the first visit of a new week: last week's completion, check-ins, best day
+  and strongest habit, with a share image.
+- **Progress.** Weekly completion, a 20-week heat map, which weekday goes best, and the strength of
+  each habit.
+- **Profile.** Opens from your picture at the top right of every screen. Your name, your numbers,
+  rewards, wake-up time and bedtime, theme (dark, light or automatic) and installing the app. Backing up with an account is offered here, not forced: the app works
+  fully without one.
+
+Why these choices: people tend to give up on habit apps when logging is a chore, schedules are too
+rigid, or a broken streak makes them feel they failed. Research on habit forming found habits take
+about 66 days on average to become automatic, and that a single missed day hardly matters.
+
+## Look and feel
+
+- Dark olive and black with one lime accent. Lime always means "you, now, done": today, the active
+  tab, check-offs, progress and the main button. White marks other selections.
+- Frosted-glass cards over a soft background glow, the Plus Jakarta Sans typeface, and a floating
+  tab bar with a separate add button.
+- Habits show 3D pictures (`src/assets/icons3d`, 64 of them) and rewards have their own
+  (`src/assets/rewards`). Like the photos in `src/assets/photos`, they were made for this app with
+  Google Flow (AI-generated), cut out from their background and saved as small WebP files. To add a
+  habit picture, save it as `src/assets/icons3d/<name>.webp` and add `<name>` to `ICON_CHOICES` in
+  `src/lib/habitIcons.ts`.
+- Interface icons are [Phosphor](https://phosphoricons.com) (MIT licence), regular and filled.
+  `node scripts/build-icons.mjs` copies the ones the app uses into `src/lib/icon-data.ts`, so the
+  app doesn't ship the whole icon set. To add one, add it to the list in that script and run it
+  again.
 
 ## Run it on this computer
 
@@ -16,7 +64,7 @@ Then open http://localhost:8080. Keep port 8080: the habits you already saved in
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Development server with live reload, on port 8080 |
-| `npm test` | Unit tests (streaks, stats, saving, sync merging) |
+| `npm test` | Unit tests (schedules, streaks, strength, saving, upgrades, sync merging) |
 | `npm run build` | Type-check and build the finished app into `dist/` |
 | `npm run preview` | Serve the finished build on port 4173, to check offline support and installing |
 
@@ -48,24 +96,36 @@ Settings to check in the Supabase dashboard:
    **Redirect URLs**, add `http://localhost:8080/**` and your online address followed by `/**`.
 
 To rebuild the database from scratch, open the SQL Editor, paste `supabase/schema.sql` and run it.
-It's safe to run again.
+It's safe to run again, and it upgrades an older database (it only adds missing columns).
 
 ## How it fits together
 
 ```
 src/
   main.tsx              start-up: theme, sync, offline support
-  App.tsx               tabs, sheets and messages
-  screens/              Today, Progress, Settings
-  sheets/               habit details + calendar, habit editor, new password
-  components/           small building blocks (ring, tab bar, sheet, toast…)
+  App.tsx               first-run setup, tabs, sheets and messages
+  screens/              Onboarding (welcome + setup), Today, Habits, Progress, Profile
+  sheets/               habit details + calendar, habit editor, tough days, rewards, weekly recap, new password
+  components/           building blocks (habit cards, dock, icons, avatar, sign-in sheet, ring, toast,
+                        hold-to-commit button, share images…)
+  assets/photos/        photos for the welcome screen, Today and topic cards
+  assets/icons3d/       3D habit pictures
+  assets/rewards/       3D reward pictures
   lib/
     store.ts            habits saved on the device (localStorage), upgrades older data
-    stats.ts            streaks, completion rates, heat map
+    stats.ts            schedules, streaks, habit strength, nudges, heat map
+    presets.ts          starter habits and focus areas
+    rewards.ts          the rewards and which ones are earned
+    recap.ts            the weekly recap
+    projection.ts       what a habit adds up to in a year
+    prefs.ts            your name, wake-up time, bedtime, setup done, rewards and recap already shown
+    habitIcons.ts       habit picture choices and picking one from a habit's name
+    icon-data.ts        the interface icons (made by scripts/build-icons.mjs, don't edit)
     sync.ts             accounts and syncing with Supabase
-    dates.ts, emoji.ts, theme.ts, install.ts, hooks.ts
+    dates.ts, theme.ts, install.ts, hooks.ts
 supabase/schema.sql     database tables and security rules
 scripts/make-icons.ps1  redraws the app icons in public/icons
+scripts/build-icons.mjs copies the Phosphor icons the app uses into src/lib/icon-data.ts
 ```
 
 - **Device first.** Every change is saved on the device immediately, so the app never waits for
@@ -77,6 +137,8 @@ scripts/make-icons.ps1  redraws the app icons in public/icons
   and the database both follow this rule, so a phone that was offline can't overwrite newer edits.
 - **Deleting.** Deleted habits are kept as "deleted" so every device learns about it; you get an
   Undo for a few seconds.
+- **Older versions.** Habits saved by earlier versions are upgraded on the device the first time
+  the new version opens (they become "Do it" habits, every day, any time of day). Nothing is lost.
 
 ## Backups
 
