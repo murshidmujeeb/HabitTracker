@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ProfileButton } from '../components/Avatar';
 import { HabitIcon, Icon } from '../components/Icon';
 import { TIME_LABEL } from '../components/labels';
 import { AREA_PHOTOS } from '../components/photos';
@@ -15,11 +16,12 @@ interface HabitsScreenProps {
   prefs: Prefs;
   onOpenHabit: (habit: Habit) => void;
   onAddHabit: (preset?: Preset) => void;
+  onOpenProfile: () => void;
 }
 
 const normalize = (name: string) => name.trim().toLowerCase();
 
-export function HabitsScreen({ data, today, prefs, onOpenHabit, onAddHabit }: HabitsScreenProps) {
+export function HabitsScreen({ data, today, prefs, onOpenHabit, onAddHabit, onOpenProfile }: HabitsScreenProps) {
   const habits = activeHabits(data);
   const taken = new Set(habits.map(h => normalize(h.name)));
   const [reordering, setReordering] = useState(false);
@@ -38,6 +40,7 @@ export function HabitsScreen({ data, today, prefs, onOpenHabit, onAddHabit }: Ha
           <span className="eyebrow">{habits.length ? `${habits.length} active` : 'Let’s begin'}</span>
           <h1 className="title">Habits</h1>
         </div>
+        <ProfileButton onClick={onOpenProfile} />
       </header>
 
       {habits.length > 0 && (

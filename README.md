@@ -6,21 +6,30 @@ It works offline, and with an account your habits sync across all your devices.
 ## What it does
 
 - **Three kinds of habits.** *Do it* (walk, read), *Amount* (8 glasses of water, 20 minutes,
-  10 pages: tap + to add), and *Quit* (no smoking, no junk food: counts clean days, and slips are
-  logged honestly with what led to them).
+  10 pages: tap + to add), and *Quit* (no smoking, no junk food: counts the days you stay strong,
+  and on a tough day you can note what made it hard, to spot patterns).
 - **Flexible schedules.** Every day, chosen weekdays, or a number of times a week. Rest days and
-  skipped days (sick, travelling) never count against a habit.
+  days off (sick, travelling) never count against a habit.
 - **Morning, afternoon, evening.** Habits are grouped by time of day, based on your wake-up time.
 - **"After I…" cues.** Each habit can be tied to something you already do, which helps it stick.
 - **Forgiving progress.** *Habit strength* fills up over about 66 good days and only dips a little
-  after a miss, so one bad day never wipes out your progress. A "Don't miss twice" nudge appears
-  after a missed day. Streaks are shown, but never shamed.
+  after a miss, so one bad day never wipes out your progress. A "Get back on track today" nudge
+  appears after a missed day. Streaks are shown, but never shamed. The wording stays simple and
+  kind throughout.
 - **Quick start.** First-run setup asks what you want to work on and when your day starts, then
-  suggests 2–3 starter habits. More ideas live on the Habits tab.
+  suggests 2–3 starter habits, shows what they add up to in a year ("Your year ahead": 20 minutes
+  of walking a day is about 122 hours) and ends with a *Hold to commit* button. More ideas live on
+  the Habits tab.
+- **Rewards.** Nine 3D keepsakes for milestones: the first check-in, 3, 7, 21 and 66 in a row,
+  a perfect week, coming back the day after a miss, 100 check-ins, and a week free on a quit habit.
+  Each one is celebrated once (with a share image), and the collection lives in Profile. Rewards are
+  worked out from the habit history, so they follow your account to other devices.
+- **Weekly recap.** On the first visit of a new week: last week's completion, check-ins, best day
+  and strongest habit, with a share image.
 - **Progress.** Weekly completion, a 20-week heat map, which weekday goes best, and the strength of
   each habit.
-- **Profile.** Your name, your numbers, wake-up time and bedtime, theme (dark, light or automatic)
-  and installing the app. Backing up with an account is offered here, not forced: the app works
+- **Profile.** Opens from your picture at the top right of every screen. Your name, your numbers,
+  rewards, wake-up time and bedtime, theme (dark, light or automatic) and installing the app. Backing up with an account is offered here, not forced: the app works
   fully without one.
 
 Why these choices: people tend to give up on habit apps when logging is a chore, schedules are too
@@ -33,12 +42,15 @@ about 66 days on average to become automatic, and that a single missed day hardl
   tab, check-offs, progress and the main button. White marks other selections.
 - Frosted-glass cards over a soft background glow, the Plus Jakarta Sans typeface, and a floating
   tab bar with a separate add button.
-- Icons are [Phosphor](https://phosphoricons.com) (MIT licence): regular and filled for the
-  interface, duotone for habits. `node scripts/build-icons.mjs` copies the ones the app uses into
-  `src/lib/icon-data.ts`, so the app doesn't ship the whole icon set. To add an icon, add it to
-  the lists in that script and run it again.
-- The photos in `src/assets/photos` were made for this app with Google Flow (AI-generated, no
-  real people) and saved as WebP so the app stays small.
+- Habits show 3D pictures (`src/assets/icons3d`, 64 of them) and rewards have their own
+  (`src/assets/rewards`). Like the photos in `src/assets/photos`, they were made for this app with
+  Google Flow (AI-generated), cut out from their background and saved as small WebP files. To add a
+  habit picture, save it as `src/assets/icons3d/<name>.webp` and add `<name>` to `ICON_CHOICES` in
+  `src/lib/habitIcons.ts`.
+- Interface icons are [Phosphor](https://phosphoricons.com) (MIT licence), regular and filled.
+  `node scripts/build-icons.mjs` copies the ones the app uses into `src/lib/icon-data.ts`, so the
+  app doesn't ship the whole icon set. To add one, add it to the list in that script and run it
+  again.
 
 ## Run it on this computer
 
@@ -93,16 +105,22 @@ src/
   main.tsx              start-up: theme, sync, offline support
   App.tsx               first-run setup, tabs, sheets and messages
   screens/              Onboarding (welcome + setup), Today, Habits, Progress, Profile
-  sheets/               habit details + calendar, habit editor, logging a slip, new password
-  components/           building blocks (habit cards, dock, icons, avatar, sign-in sheet, ring, toast…)
+  sheets/               habit details + calendar, habit editor, tough days, rewards, weekly recap, new password
+  components/           building blocks (habit cards, dock, icons, avatar, sign-in sheet, ring, toast,
+                        hold-to-commit button, share images…)
   assets/photos/        photos for the welcome screen, Today and topic cards
+  assets/icons3d/       3D habit pictures
+  assets/rewards/       3D reward pictures
   lib/
     store.ts            habits saved on the device (localStorage), upgrades older data
     stats.ts            schedules, streaks, habit strength, nudges, heat map
     presets.ts          starter habits and focus areas
-    prefs.ts            your name, wake-up time, bedtime, setup done
-    habitIcons.ts       icon choices and picking an icon from a habit's name
-    icon-data.ts        the icons (made by scripts/build-icons.mjs, don't edit)
+    rewards.ts          the rewards and which ones are earned
+    recap.ts            the weekly recap
+    projection.ts       what a habit adds up to in a year
+    prefs.ts            your name, wake-up time, bedtime, setup done, rewards and recap already shown
+    habitIcons.ts       habit picture choices and picking one from a habit's name
+    icon-data.ts        the interface icons (made by scripts/build-icons.mjs, don't edit)
     sync.ts             accounts and syncing with Supabase
     dates.ts, theme.ts, install.ts, hooks.ts
 supabase/schema.sql     database tables and security rules

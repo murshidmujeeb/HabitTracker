@@ -25,25 +25,25 @@ export function SlipSheet({ habit, day, today, onClose, notify }: SlipSheetProps
     const before = getEntry(habit.id, day);
     logSlip(habit.id, day, [trigger, note.trim()].filter(Boolean).join(': '));
     onClose();
-    notify('Logged. A slip is a lesson, not a reset of you.', {
+    notify('Saved. Tomorrow is a fresh start.', {
       label: 'Undo',
       run: () => restoreEntry(habit.id, day, before),
     });
   };
 
   return (
-    <Sheet title="It happens" onClose={onClose}>
+    <Sheet title="That’s okay" onClose={onClose}>
       <form className="stack" style={{ gap: 18 }} onSubmit={submit}>
         <p className="sheet-text">
-          Logging a slip for <strong>{habit.name}</strong> ({relativeDayName(day, today).toLowerCase()}).
-          One slip doesn't undo your progress. Noting what led to it helps you see the pattern.
+          You gave in on <strong>{habit.name}</strong> ({relativeDayName(day, today).toLowerCase()}).
+          One tough day doesn’t undo your progress. Noting what made it hard helps you plan for next time.
         </p>
         {habit.cue && (
-          <p className="cue-line glass"><Icon name="heart" size={20} fill /><span>Remember why: {habit.cue}</span></p>
+          <p className="cue-line glass"><Icon name="heart" size={20} fill /><span>Your why: {habit.cue}</span></p>
         )}
         <fieldset className="group">
-          <legend>What led to it?</legend>
-          <div className="chips-wrap" role="radiogroup" aria-label="What led to it">
+          <legend>What made it hard?</legend>
+          <div className="chips-wrap" role="radiogroup" aria-label="What made it hard">
             {TRIGGERS.map(t => (
               <button key={t} type="button" role="radio" className="chip chip-sm" aria-checked={trigger === t} onClick={() => setTrigger(trigger === t ? '' : t)}>
                 {t}
@@ -53,10 +53,10 @@ export function SlipSheet({ habit, day, today, onClose, notify }: SlipSheetProps
         </fieldset>
         <label className="field">
           <span>Note (optional)</span>
-          <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={300} placeholder="Where were you, how did you feel?" />
+          <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={300} placeholder="Where were you? How did you feel?" />
         </label>
         <div className="stack">
-          <button type="submit" className="btn btn-primary btn-lg btn-block">Log slip</button>
+          <button type="submit" className="btn btn-primary btn-lg btn-block">Save</button>
           <button type="button" className="btn btn-ghost btn-block" onClick={onClose}>Cancel</button>
         </div>
       </form>

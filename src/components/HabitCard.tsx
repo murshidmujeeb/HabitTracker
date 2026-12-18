@@ -53,9 +53,9 @@ export function HabitCard({ habit, data, day, onOpen }: CardProps) {
         <span className="habit-body">
           <span className="habit-name">{habit.name}</span>
           <span className="habit-sub">
-            {skipped && <span className="tag">Skipped</span>}
+            {skipped && <span className="tag">Day off</span>}
             {status.map(text => <span key={text}>{text}</span>)}
-            {nudge && <span className="tag tag-warn"><Icon name="warning" size={13} fill />Don’t miss twice</span>}
+            {nudge && <span className="tag tag-warn"><Icon name="undo" size={13} />Get back on track today</span>}
             {!nudge && !skipped && streak >= 2 && (
               <span className="tag tag-ok"><Icon name="fire" size={13} fill />{streak} {streakUnit(habit, streak)}</span>
             )}
@@ -104,18 +104,18 @@ export function QuitCard({ habit, data, day, onOpen, onSlip }: QuitCardProps) {
           <span className="habit-name">{habit.name}</span>
           <span className="habit-sub">
             {slips > 0
-              ? <span className="tag tag-danger">{slips === 1 ? 'Slipped today' : `Slipped ${slips}×`}</span>
+              ? <span className="tag tag-danger">{slips === 1 ? 'Gave in today' : `Gave in ${slips} times today`}</span>
               : habit.cue && <span className="cue"><Icon name="heart" size={14} />{habit.cue}</span>}
           </span>
         </span>
       </button>
-      <div className="quit-count" aria-label={`${clean} ${clean === 1 ? 'day' : 'days'} clean`}>
+      <div className="quit-count" aria-label={`${clean} ${clean === 1 ? 'day' : 'days'} strong`}>
         <strong>{clean}</strong>
-        <span>{clean === 1 ? 'day clean' : 'days clean'}</span>
+        <span>{clean === 1 ? 'day strong' : 'days strong'}</span>
       </div>
       <button type="button" className="slip-btn" onClick={onSlip}>
-        <Icon name="undo" size={16} />
-        {slips ? 'Log another slip' : 'Slipped? Log it honestly'}
+        <Icon name="note" size={16} />
+        {slips ? 'I gave in again' : 'I gave in today'}
       </button>
     </article>
   );

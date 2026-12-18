@@ -1,5 +1,6 @@
 import type { SyncState } from '../lib/sync';
 import { Icon } from './Icon';
+import { usePrefs, useSyncState } from '../lib/hooks';
 
 const timeText = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
@@ -27,6 +28,13 @@ export function Avatar({ name, email, className = '' }: { name: string; email?: 
 }
 
 /** The avatar in the Today header: opens the profile; the dot shows backup status. */
+/** The avatar at the top right of every screen; opens the profile. */
+export function ProfileButton({ onClick }: { onClick: () => void }) {
+  const prefs = usePrefs();
+  const sync = useSyncState();
+  return <AvatarButton name={prefs.name} sync={sync} onClick={onClick} />;
+}
+
 export function AvatarButton({ name, sync, onClick }: { name: string; sync: SyncState; onClick: () => void }) {
   return (
     <button type="button" className="avatar-btn" onClick={onClick} aria-label={`Profile. ${syncSummary(sync)}`}>

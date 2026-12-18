@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
+import { ProfileButton } from '../components/Avatar';
 import { HabitIcon, Icon } from '../components/Icon';
 import { ProgressRing } from '../components/ProgressRing';
-import type { UiIconName } from '../lib/icon-data';
 import { type DayKey, addDays, formatDay, weekOf } from '../lib/dates';
 import {
   activeHabits, bestStreak, completionRate, currentStreak, dayProgress, habitStrength,
-  heatmap, slipsSince, strengthLabel, streakUnit, timesDone, weekdayInsight, weekdayName, type HeatCell,
+  heatmap, slipsSince, strengthLabel, weekdayInsight, weekdayName, type HeatCell,
 } from '../lib/stats';
 import type { Data, Habit } from '../lib/types';
 
@@ -15,9 +15,10 @@ interface ProgressScreenProps {
   data: Data;
   today: DayKey;
   onOpenHabit: (habit: Habit) => void;
+  onOpenProfile: () => void;
 }
 
-export function ProgressScreen({ data, today, onOpenHabit }: ProgressScreenProps) {
+export function ProgressScreen({ data, today, onOpenHabit, onOpenProfile }: ProgressScreenProps) {
   const habits = useMemo(() => activeHabits(data), [data]);
 
   const rows = useMemo(() => habits
@@ -35,18 +36,6 @@ export function ProgressScreen({ data, today, onOpenHabit }: ProgressScreenProps
   const weekDone = week.filter(d => d.day <= today).reduce((s, d) => s + d.done, 0);
   const weekTotal = week.filter(d => d.day <= today).reduce((s, d) => s + d.total, 0);
 
-  const summary = useMemo(() => {
-    const building = rows.filter(r => r.habit.kind !== 'quit');
-    const quitting = rows.filter(r => r.habit.kind === 'quit');
-    return {
-      checkIns: building.reduce((sum, r) => sum + timesDone(data, r.habit), 0),
-      bestRun: building.reduce<(typeof rows)[number] | null>((top, r) => (r.current > (top?.current ?? 0) ? r : top), null),
-      cleanDays: quitting.reduce((sum, r) => sum + r.current, 0),
-      hasQuit: quitting.length > 0,
-      strongest: rows[0] ?? null,
-    };
-  }, [data, rows]);
-
   const insight = useMemo(() => weekdayInsight(data, today), [data, today]);
   const cells = useMemo(() => heatmap(data, today, WEEKS), [data, today]);
 
@@ -57,14 +46,15 @@ export function ProgressScreen({ data, today, onOpenHabit }: ProgressScreenProps
           <span className="eyebrow">How it’s going</span>
           <h1 className="title">Progress</h1>
         </div>
+        <ProfileButton onClick={onOpenProfile} />
       </header>
 
       {habits.length === 0 ? (
         <section className="glass note-card">
           <span className="row-icon is-lime" style={{ width: 52, height: 52, borderRadius: 17 }}><Icon name="progress" size={26} /></span>
           <div>
-            <strong>Nothing to show yet</strong>
-            <p>Add a habit and check it off for a few days. Your history and habit strength will show up here.</p>
+            <strong>Your progress lives here</strong>
+            <p>Check off a habit for a few days and you’ll see your week, your best runs and how strong each habit is getting.</p>
           </div>
         </section>
       ) : (
@@ -92,25 +82,6 @@ export function ProgressScreen({ data, today, onOpenHabit }: ProgressScreenProps
             </div>
           </section>
 
-          <section className="stat-grid" aria-label="Summary">
-            <Stat
-              icon="fire"
-              value={summary.bestRun ? String(summary.bestRun.current) : '0'}
-              unit={summary.bestRun ? streakUnit(summary.bestRun.habit, summary.bestRun.current) : 'days'}
-              label={summary.bestRun ? `Best run · ${summary.bestRun.habit.name}` : 'Best run'}
-            />
-            <Stat icon="check" value={summary.checkIns.toLocaleString()} label="Times done" />
-            {summary.hasQuit
-              ? <Stat icon="shield" value={summary.cleanDays.toLocaleString()} unit={summary.cleanDays === 1 ? 'day' : 'days'} label="Clean days" />
-              : <Stat icon="explore" value={String(habits.length)} label="Active habits" />}
-            <Stat
-              icon="trophy"
-              value={summary.strongest ? `${summary.strongest.strength}` : '0'}
-              unit="%"
-              label={summary.strongest ? `Strongest · ${summary.strongest.habit.name}` : 'Strongest'}
-            />
-          </section>
-
           {insight && insight.best.rate > insight.worst.rate && (
             <section className="glass insight">
               <span className="stat-icon"><Icon name="idea" size={20} fill /></span>
@@ -132,7 +103,7 @@ export function ProgressScreen({ data, today, onOpenHabit }: ProgressScreenProps
           <section className="section" aria-label="Habit strength">
             <div className="section-head">
               <h2 className="section-title">Habit strength</h2>
-              <span className="section-note">Grows over ~66 good days</span>
+              <span className="section-note">Grows every day you show up</span>
             </div>
             <div className="list">
               {rows.map(({ habit, strength, current, best, rate, slips }) => (
@@ -142,7 +113,7 @@ export function ProgressScreen({ data, today, onOpenHabit }: ProgressScreenProps
                     <span className="habit-name">{habit.name}</span>
                     <span className="habit-sub">
                       {habit.kind === 'quit'
-                        ? <>{current} {current === 1 ? 'day' : 'days'} clean · longest {best} · {slips} {slips === 1 ? 'slip' : 'slips'} in 30 days</>
+                        ? <>{current} {current === 1 ? 'day' : 'days'} strong · best {best}{slips ? ` · ${slips} tough ${slips === 1 ? 'day' : 'days'} this month` : ''}</>
                         : <>{strengthLabel(strength)} · best {best}{rate !== null ? ` · ${rate}% last 30 days` : ''}</>}
                     </span>
                   </span>
@@ -153,22 +124,12 @@ export function ProgressScreen({ data, today, onOpenHabit }: ProgressScreenProps
               ))}
             </div>
             <p className="footnote" style={{ padding: '0 4px' }}>
-              Strength rises with every good day and dips a little after a miss, so one bad day never
-              wipes out your progress. Skipped days and rest days don’t count against you.
+              Strength grows every day you show up and only dips a little when you miss one, so one off
+              day never undoes your progress. Days off and rest days don’t count against you.
             </p>
           </section>
         </>
       )}
-    </div>
-  );
-}
-
-function Stat({ icon, value, unit, label }: { icon: UiIconName; value: string; unit?: string; label: string }) {
-  return (
-    <div className="stat glass">
-      <span className="stat-icon"><Icon name={icon} size={20} fill /></span>
-      <span className="stat-value">{value}{unit && <small className={unit === '%' ? 'is-tight' : undefined}>{unit}</small>}</span>
-      <span className="stat-label">{label}</span>
     </div>
   );
 }

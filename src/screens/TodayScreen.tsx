@@ -123,9 +123,9 @@ export function TodayScreen(props: TodayScreenProps) {
               ))}
 
               {activeFilter === 'all' && quitting.length > 0 && (
-                <section className="section" aria-label="Staying away from">
+                <section className="section" aria-label="Things you’re quitting">
                   <div className="section-head">
-                    <h2 className="section-title"><Icon name="shield" size={20} /> Staying away from</h2>
+                    <h2 className="section-title"><Icon name="shield" size={20} /> Things you’re quitting</h2>
                   </div>
                   <div className="list">
                     {quitting.map(habit => (

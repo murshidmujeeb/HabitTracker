@@ -29,9 +29,9 @@ const KINDS: { id: HabitKind; title: string; text: string; icon: UiIconName }[] 
 ];
 
 const PLACEHOLDER: Record<HabitKind, string> = {
-  build: 'e.g. Read before bed',
-  amount: 'e.g. Drink water',
-  quit: 'e.g. No smoking',
+  build: 'Read before bed',
+  amount: 'Drink water',
+  quit: 'No smoking',
 };
 
 const UNITS = ['glasses', 'min', 'pages', 'steps', 'km', 'times'];
@@ -124,7 +124,7 @@ export function HabitEditor({ habit, preset, defaultColor, onClose, onDelete, on
             type="button"
             className="icon-pick"
             onClick={() => setShowIcons(!showIcons)}
-            aria-label="Choose an icon"
+            aria-label="Choose a picture"
             aria-expanded={showIcons}
           >
             <HabitIcon icon={shownIcon} color={color} size="lg" />
@@ -144,7 +144,7 @@ export function HabitEditor({ habit, preset, defaultColor, onClose, onDelete, on
 
         {showIcons && (
           <fieldset className="group">
-            <legend>Icon</legend>
+            <legend>Picture</legend>
             <div className="icon-grid glass">
               {ICON_CHOICES.map(choice => (
                 <button
@@ -152,10 +152,10 @@ export function HabitEditor({ habit, preset, defaultColor, onClose, onDelete, on
                   type="button"
                   className={`icon-option ${shownIcon === choice ? 'is-selected' : ''}`}
                   onClick={() => { setIcon(choice); setShowIcons(false); }}
-                  aria-label={`Icon: ${choice.replace('-', ' ')}`}
+                  aria-label={`Picture: ${choice.replace("-", " ")}`}
                   aria-pressed={shownIcon === choice}
                 >
-                  <HabitGlyph icon={choice} size={24} />
+                  <HabitGlyph icon={choice} size={44} />
                 </button>
               ))}
             </div>
@@ -258,21 +258,21 @@ export function HabitEditor({ habit, preset, defaultColor, onClose, onDelete, on
         {kind === 'quit' ? (
           <label className="field">
             <span>Why do you want to quit?</span>
-            <input value={cue} onChange={e => setCue(e.target.value)} placeholder="e.g. Feel healthier and save money" maxLength={120} />
-            <small className="footnote">Shown on the habit and when you log a slip, as a reminder.</small>
+            <input value={cue} onChange={e => setCue(e.target.value)} placeholder="Feel healthier and save money" maxLength={120} />
+            <small className="footnote">We’ll show it on the habit and on tough days, as a reminder.</small>
           </label>
         ) : (
           <div className="group">
             <label className="field">
               <span>Link it to something you already do</span>
-              <input value={cue} onChange={e => setCue(e.target.value)} placeholder="e.g. After I brush my teeth" maxLength={120} />
+              <input value={cue} onChange={e => setCue(e.target.value)} placeholder="After I brush my teeth" maxLength={120} />
             </label>
             <div className="chips-wrap">
               {CUES.map(c => (
                 <button key={c} type="button" className="chip chip-sm" aria-pressed={cue === c} onClick={() => setCue(cue === c ? '' : c)}>{c}</button>
               ))}
             </div>
-            <small className="footnote">A habit tied to an existing routine is much easier to remember than one that depends on reminders.</small>
+            <small className="footnote">Tying it to something you already do makes it much easier to remember.</small>
           </div>
         )}
 

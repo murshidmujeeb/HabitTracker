@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TabBar, type Tab } from './components/TabBar';
 import { Toast, type ToastMessage } from './components/Toast';
-import type { DayKey } from './lib/dates';
+import { type DayKey, startOfWeek } from './lib/dates';
 import { useData, usePrefs, useSyncState, useToday } from './lib/hooks';
 import { setPrefs } from './lib/prefs';
 import type { Preset } from './lib/presets';
+import { lastWeekRecap } from './lib/recap';
+import { type RewardId, earnedRewards } from './lib/rewards';
 import { activeHabits } from './lib/stats';
 import { setDeleted } from './lib/store';
 import { HABIT_COLORS, type Habit, type HabitColor } from './lib/types';
@@ -16,6 +18,8 @@ import { TodayScreen } from './screens/TodayScreen';
 import { HabitDetail } from './sheets/HabitDetail';
 import { HabitEditor } from './sheets/HabitEditor';
 import { PasswordRecovery } from './sheets/PasswordRecovery';
+import { RecapSheet } from './sheets/RecapSheet';
+import { RewardSheet } from './sheets/RewardSheet';
 import { SlipSheet } from './sheets/SlipSheet';
 
 export default function App() {
@@ -25,10 +29,14 @@ export default function App() {
   const today = useToday();
 
   const [tab, setTab] = useState<Tab>('today');
+  // The tab to return to when leaving the profile.
+  const [lastTab, setLastTab] = useState<Tab>('today');
   const [detail, setDetail] = useState<{ id: string; day: DayKey } | null>(null);
   const [editor, setEditor] = useState<{ habitId?: string; preset?: Preset } | null>(null);
   const [slip, setSlip] = useState<{ id: string; day: DayKey } | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  // A reward opened from the collection in Profile.
+  const [viewReward, setViewReward] = useState<RewardId | null>(null);
 
   const hasHabits = activeHabits(data).length > 0;
 
@@ -36,6 +44,37 @@ export default function App() {
   useEffect(() => {
     if (!prefs.onboarded && (hasHabits || sync.user)) setPrefs({ onboarded: true });
   }, [prefs.onboarded, hasHabits, sync.user]);
+
+  // Rewards are worked out from the history; the ones not celebrated yet get their moment.
+  const earned = useMemo(() => earnedRewards(data, today), [data, today]);
+  const unseen = earned.filter(id => !prefs.rewardsSeen.includes(id));
+
+  // The weekly recap, once per week, on the first visit from Monday on.
+  const thisWeek = startOfWeek(today);
+  const recap = useMemo(
+    () => (prefs.onboarded && prefs.recapSeen !== thisWeek ? lastWeekRecap(data, today) : null),
+    [data, today, thisWeek, prefs.onboarded, prefs.recapSeen],
+  );
+  useEffect(() => {
+    // Nothing to look back on (a new person, or an empty week): don't check again this week.
+    if (prefs.onboarded && prefs.recapSeen !== thisWeek && !recap) setPrefs({ recapSeen: thisWeek });
+  }, [prefs.onboarded, prefs.recapSeen, thisWeek, recap]);
+
+  // Celebrate only when nothing else is open, and a moment after the tap that earned it.
+  const busy = Boolean(detail || editor || slip || sync.recovering || viewReward || recap);
+  const [celebrate, setCelebrate] = useState(false);
+  useEffect(() => {
+    if (busy || !unseen.length || !prefs.onboarded) {
+      setCelebrate(false);
+      return;
+    }
+    const timer = setTimeout(() => setCelebrate(true), 650);
+    return () => clearTimeout(timer);
+  }, [busy, unseen.length, prefs.onboarded]);
+  const markRewardsSeen = () => {
+    setCelebrate(false);
+    setPrefs({ rewardsSeen: [...new Set([...prefs.rewardsSeen, ...earned])] });
+  };
 
   // Look habits up by id so open sheets always show the latest version.
   const find = (id?: string) => (id ? data.habits.find(h => h.id === id && !h.deleted) : undefined);
@@ -72,6 +111,11 @@ export default function App() {
   };
 
   const openHabit = (habit: Habit, day: DayKey = today) => setDetail({ id: habit.id, day });
+  const openProfile = () => {
+    if (tab !== 'profile') setLastTab(tab);
+    setTab('profile');
+    window.scrollTo(0, 0);
+  };
   const addHabit = (preset?: Preset) => setEditor({ preset });
 
   return (
@@ -87,14 +131,25 @@ export default function App() {
             onSlip={(habit, day) => setSlip({ id: habit.id, day })}
             onAddHabit={() => addHabit()}
             onBrowseIdeas={() => setTab('habits')}
-            onOpenProfile={() => setTab('profile')}
+            onOpenProfile={openProfile}
           />
         )}
         {tab === 'habits' && (
-          <HabitsScreen data={data} today={today} prefs={prefs} onOpenHabit={h => openHabit(h)} onAddHabit={addHabit} />
+          <HabitsScreen data={data} today={today} prefs={prefs} onOpenHabit={h => openHabit(h)} onAddHabit={addHabit} onOpenProfile={openProfile} />
         )}
-        {tab === 'progress' && <ProgressScreen data={data} today={today} onOpenHabit={h => openHabit(h)} />}
-        {tab === 'profile' && <ProfileScreen data={data} today={today} sync={sync} prefs={prefs} notify={notify} />}
+        {tab === 'progress' && <ProgressScreen data={data} today={today} onOpenHabit={h => openHabit(h)} onOpenProfile={openProfile} />}
+        {tab === 'profile' && (
+          <ProfileScreen
+            data={data}
+            today={today}
+            sync={sync}
+            prefs={prefs}
+            notify={notify}
+            earned={earned}
+            onOpenReward={setViewReward}
+            onBack={() => setTab(lastTab)}
+          />
+        )}
       </main>
 
       <TabBar tab={tab} onChange={setTab} onAdd={() => addHabit()} />
@@ -134,6 +189,36 @@ export default function App() {
       )}
 
       {sync.recovering && <PasswordRecovery onDone={text => notify(text)} />}
+
+      {recap && !detail && !editor && !slip && (
+        <RecapSheet recap={recap} owner={prefs.name.trim()} onClose={() => setPrefs({ recapSeen: thisWeek })} notify={notify} />
+      )}
+
+      {celebrate && unseen.length > 0 && (
+        <RewardSheet
+          key={`new-${unseen.join()}`}
+          ids={[...unseen].reverse()} // the hardest one takes the spotlight
+          isNew
+          earned
+          owner={prefs.name.trim()}
+          collected={earned.length}
+          onClose={markRewardsSeen}
+          notify={notify}
+        />
+      )}
+
+      {viewReward && (
+        <RewardSheet
+          key={`view-${viewReward}`}
+          ids={[viewReward]}
+          isNew={false}
+          earned={earned.includes(viewReward)}
+          owner={prefs.name.trim()}
+          collected={earned.length}
+          onClose={() => setViewReward(null)}
+          notify={notify}
+        />
+      )}
 
       <Toast toast={toast} onDone={clearToast} />
     </div>

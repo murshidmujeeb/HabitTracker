@@ -76,8 +76,8 @@ export function HabitDetail({ habit, data, today, day: initialDay, onEdit, onSli
             <strong>{strengthLabel(strength)}</strong>
             <span>
               {quit
-                ? 'Each clean day makes it stronger. A slip only costs a little.'
-                : 'Each good day makes it stronger. One miss only costs a little.'}
+                ? 'Every strong day helps. One tough day won’t undo it.'
+                : 'Every good day helps. One missed day won’t undo it.'}
             </span>
           </div>
         </div>
@@ -85,9 +85,9 @@ export function HabitDetail({ habit, data, today, day: initialDay, onEdit, onSli
         <div className="detail-stats">
           {quit ? (
             <>
-              <MiniStat value={String(current)} label="Days clean" />
-              <MiniStat value={String(best)} label="Longest" />
-              <MiniStat value={String(slips30)} label="Slips, 30 days" />
+              <MiniStat value={String(current)} label="Days strong" />
+              <MiniStat value={String(best)} label="Best run" />
+              <MiniStat value={String(slips30)} label="Tough days, 30 days" />
             </>
           ) : (
             <>
@@ -139,7 +139,7 @@ function DayEditor({ habit, data, day, today, onSlip }: { habit: Habit; data: Da
       <div className="day-editor-head">
         <strong>{relativeDayName(day, today)}, {formatDay(day, { day: 'numeric', month: 'short' })}</strong>
         {!planned && <span className="tag">Not planned</span>}
-        {skipped && <span className="tag">Skipped</span>}
+        {skipped && <span className="tag">Day off</span>}
       </div>
 
       {habit.kind === 'build' && (
@@ -177,12 +177,12 @@ function DayEditor({ habit, data, day, today, onSlip }: { habit: Habit; data: Da
       {habit.kind === 'quit' && (
         <>
           <p className="muted">
-            {value === 0 ? 'No slips. A clean day.' : value === 1 ? 'One slip logged.' : `${value} slips logged.`}
+            {value === 0 ? 'A strong day.' : value === 1 ? 'You gave in once. That’s okay.' : `You gave in ${value} times. That’s okay.`}
           </p>
           <div className="btn-row">
-            <button type="button" className="btn btn-secondary btn-sm" onClick={onSlip}>Log a slip</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onSlip}>I gave in</button>
             {value > 0 && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => clearSlips(habit.id, day)}>Clear slips</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => clearSlips(habit.id, day)}>Undo</button>
             )}
           </div>
         </>
@@ -192,7 +192,7 @@ function DayEditor({ habit, data, day, today, onSlip }: { habit: Habit; data: Da
 
       {habit.kind !== 'quit' && planned && (
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSkipped(habit.id, day, !skipped)}>
-          {skipped ? <><Icon name="undo" size={16} /> Undo skip</> : <><Icon name="skip" size={16} /> Skip this day (sick, travelling…)</>}
+          {skipped ? <><Icon name="undo" size={16} /> Undo day off</> : <><Icon name="skip" size={16} /> Take a day off (it won’t count against you)</>}
         </button>
       )}
     </section>
@@ -255,16 +255,16 @@ function Calendar({ habit, data, today, month, selected, onMonth, onSelect }: Ca
         ) : <span key={`pad-${i}`} />))}
       </div>
       <div className="calendar-legend" aria-hidden="true">
-        <span><i style={{ background: 'var(--hc)' }} />{quit ? 'Clean' : 'Done'}</span>
+        <span><i style={{ background: 'var(--hc)' }} />{quit ? 'Strong day' : 'Done'}</span>
         {habit.kind === 'amount' && <span><i style={{ background: 'color-mix(in srgb, var(--hc) 30%, transparent)' }} />Part way</span>}
-        {quit && <span><i style={{ background: 'color-mix(in srgb, var(--danger) 28%, transparent)' }} />Slip</span>}
-        {!quit && <span><i style={{ boxShadow: 'inset 0 0 0 1.5px var(--stroke-2)' }} />Skipped</span>}
+        {quit && <span><i style={{ background: 'color-mix(in srgb, var(--danger) 28%, transparent)' }} />Gave in</span>}
+        {!quit && <span><i style={{ boxShadow: 'inset 0 0 0 1.5px var(--stroke-2)' }} />Day off</span>}
       </div>
     </section>
   );
 }
 
-/** What led to slips: patterns are easier to spot written down. */
+/** What made tough days hard: patterns are easier to spot written down. */
 function SlipNotes({ habit, data }: { habit: Habit; data: Data }) {
   const notes = Object.entries(data.logs)
     .filter(([key, entry]) => key.startsWith(`${habit.id}|`) && entry.value > 0 && entry.note)
@@ -273,8 +273,8 @@ function SlipNotes({ habit, data }: { habit: Habit; data: Data }) {
     .slice(0, 8);
   if (!notes.length) return null;
   return (
-    <section className="stack" aria-label="What led to slips">
-      <h3 className="group-label">What led to slips</h3>
+    <section className="stack" aria-label="What makes it hard">
+      <h3 className="group-label">What makes it hard</h3>
       <ul className="note-list">
         {notes.map(n => (
           <li key={n.day}>

@@ -1,23 +1,26 @@
 import { useEffect, useState } from 'react';
 import { AuthSheet } from '../components/AuthForm';
+import { HoldButton } from '../components/HoldButton';
 import { HabitIcon, Icon } from '../components/Icon';
 import { TIME_LABEL } from '../components/labels';
 import { AREA_PHOTOS, WELCOME_PHOTOS } from '../components/photos';
 import { type Prefs, setPrefs } from '../lib/prefs';
 import { FOCUS_AREAS, presetInput, presetsFor, type Preset } from '../lib/presets';
+import { projectYear } from '../lib/projection';
 import { describeSchedule } from '../lib/stats';
 import { addHabit } from '../lib/store';
 
 const SLIDES = [
   { title: ['Small habits.', 'Big change.'], text: 'Build good habits and drop bad ones, one small step at a time.' },
-  { title: ['Show up,', 'even on hard days.'], text: 'A missed day won’t wipe out your progress. Each habit gets stronger over time.' },
+  { title: ['Show up,', 'even on hard days.'], text: 'Missed a day? No problem. Your progress stays, and each habit keeps growing stronger.' },
   { title: ['One tap.', 'That’s it.'], text: 'Check off in a second. Works offline, and syncs to all your devices when you sign in.' },
 ];
 
 /** Steps after the welcome screen. */
-const STEPS = 4;
+const STEPS = 5;
 
-/** First run: a welcome, your name, what to work on, when your day runs, and 2–3 habits to begin with. */
+/** First run: a welcome, your name, what to work on, when your day runs, 2–3 habits to begin with,
+ *  and what they add up to in a year (held down to commit). */
 export function Onboarding({ prefs, canSignIn }: { prefs: Prefs; canSignIn: boolean }) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState(prefs.name);
@@ -28,6 +31,7 @@ export function Onboarding({ prefs, canSignIn }: { prefs: Prefs; canSignIn: bool
   const [signingIn, setSigningIn] = useState(false);
 
   const suggestions = presetsFor(focus);
+  const chosen = suggestions.filter(p => picked.includes(p.key));
 
   const toggleFocus = (id: string) =>
     setFocus(current => (current.includes(id) ? current.filter(f => f !== id) : [...current, id]));
@@ -44,7 +48,7 @@ export function Onboarding({ prefs, canSignIn }: { prefs: Prefs; canSignIn: bool
   };
 
   const finish = () => {
-    for (const preset of suggestions.filter(p => picked.includes(p.key))) addHabit(presetInput(preset));
+    for (const preset of chosen) addHabit(presetInput(preset));
     setPrefs({ onboarded: true, name: name.trim(), focus, wake, sleep });
   };
 
@@ -156,6 +160,30 @@ export function Onboarding({ prefs, canSignIn }: { prefs: Prefs; canSignIn: bool
         </div>
       )}
 
+      {step === 5 && (
+        <div className="ob-body">
+          <span className="eyebrow">Your year ahead</span>
+          <h1 className="ob-title">Look what a year adds up to</h1>
+          <p className="ob-text">Keep these going and here’s where you’ll be this time next year.</p>
+          <div className="year-list">
+            {chosen.map(preset => {
+              const year = projectYear(preset);
+              return (
+                <div key={preset.key} className={`year-row glass c-${preset.color}`}>
+                  <HabitIcon icon={preset.emoji} name={preset.name} color={preset.color} />
+                  <span className="habit-body">
+                    <span className="habit-name">{preset.name}</span>
+                    <span className="habit-sub">{presetDetail(preset)}</span>
+                  </span>
+                  <span className="year-value"><strong>{year.value}</strong><small>{year.label}</small></span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="footnote">Missed days are fine. Even half of this would be a big change.</p>
+        </div>
+      )}
+
       <div className="ob-actions">
         {step === 1 && (
           <button type="submit" form="name-form" className="btn btn-primary btn-lg btn-block">
@@ -172,11 +200,17 @@ export function Onboarding({ prefs, canSignIn }: { prefs: Prefs; canSignIn: bool
         )}
         {step === 4 && (
           <>
-            <button type="button" className="btn btn-primary btn-lg btn-block" onClick={finish}>
-              {picked.length ? `Start with ${picked.length} ${picked.length === 1 ? 'habit' : 'habits'}` : 'Start without habits'}
+            <button type="button" className="btn btn-primary btn-lg btn-block" onClick={picked.length ? () => setStep(5) : finish}>
+              {picked.length ? `Continue with ${picked.length} ${picked.length === 1 ? 'habit' : 'habits'}` : 'Start without habits'}
               <Icon name="arrow" size={18} />
             </button>
             {picked.length > 4 && <p className="footnote" style={{ textAlign: 'center' }}>Tip: starting with fewer makes it easier to keep going.</p>}
+          </>
+        )}
+        {step === 5 && (
+          <>
+            <HoldButton label="Hold to commit" doneLabel="You’re in. Let’s go!" onDone={finish} />
+            <p className="footnote" style={{ textAlign: 'center' }}>Press and hold to make it a promise to yourself.</p>
           </>
         )}
       </div>
@@ -230,10 +264,12 @@ function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn?: () => 
   );
 }
 
+const presetDetail = (preset: Preset) => preset.kind === 'quit'
+  ? 'Count your days free'
+  : `${describeSchedule(preset)} · ${TIME_LABEL[preset.time]}${preset.kind === 'amount' ? ` · ${preset.target.toLocaleString()} ${preset.unit}` : ''}`;
+
 function PickRow({ preset, picked, onToggle }: { preset: Preset; picked: boolean; onToggle: () => void }) {
-  const detail = preset.kind === 'quit'
-    ? 'Count clean days'
-    : `${describeSchedule(preset)} · ${TIME_LABEL[preset.time]}${preset.kind === 'amount' ? ` · ${preset.target.toLocaleString()} ${preset.unit}` : ''}`;
+  const detail = presetDetail(preset);
   return (
     <button type="button" className="pick-row glass" aria-pressed={picked} onClick={onToggle}>
       <HabitIcon icon={preset.emoji} name={preset.name} color={preset.color} />

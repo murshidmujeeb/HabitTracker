@@ -2,12 +2,14 @@ import { type FormEvent, type ReactNode, useMemo, useState } from 'react';
 import { AuthSheet } from '../components/AuthForm';
 import { Avatar, syncSummary } from '../components/Avatar';
 import { Icon } from '../components/Icon';
+import { REWARD_ART } from '../components/rewardArt';
 import { ConfirmSheet, Sheet } from '../components/Sheet';
 import { APP_VERSION } from '../config';
 import type { DayKey } from '../lib/dates';
 import type { UiIconName } from '../lib/icon-data';
 import { promptInstall, useInstall } from '../lib/install';
 import { type Prefs, setPrefs } from '../lib/prefs';
+import { REWARDS, type RewardId } from '../lib/rewards';
 import { activeHabits, bestStreak, timesDone } from '../lib/stats';
 import { signOut, syncNow, type SyncState } from '../lib/sync';
 import { type Theme, getTheme, setTheme } from '../lib/theme';
@@ -19,9 +21,13 @@ interface ProfileScreenProps {
   sync: SyncState;
   prefs: Prefs;
   notify: (text: string) => void;
+  /** Rewards collected so far. */
+  earned: RewardId[];
+  onOpenReward: (id: RewardId) => void;
+  onBack: () => void;
 }
 
-export function ProfileScreen({ data, today, sync, prefs, notify }: ProfileScreenProps) {
+export function ProfileScreen({ data, today, sync, prefs, notify, earned, onOpenReward, onBack }: ProfileScreenProps) {
   const [editingName, setEditingName] = useState(false);
   const [signingIn, setSigningIn] = useState<'signin' | 'signup' | null>(null);
 
@@ -38,19 +44,50 @@ export function ProfileScreen({ data, today, sync, prefs, notify }: ProfileScree
 
   return (
     <div className="screen">
-      <header className="profile-head glass">
+      <header className="top-bar">
+        <button type="button" className="icon-btn" onClick={onBack} aria-label="Back">
+          <Icon name="back" size={20} />
+        </button>
+        <h1 className="top-bar-title">Profile</h1>
+        <span className="top-bar-spacer" aria-hidden="true" />
+      </header>
+
+      <section className="profile-head glass">
         <Avatar name={name} email={sync.user?.email} className="avatar-xl" />
-        <h1>{name || 'Your profile'}</h1>
+        <h2>{name || 'Your profile'}</h2>
         <p>{sync.user ? sync.user.email : 'Habits saved on this device'}</p>
         <button type="button" className="chip" onClick={() => setEditingName(true)}>
           <Icon name="edit" size={15} /> {name ? 'Edit name' : 'Add your name'}
         </button>
-      </header>
+      </section>
 
       <section className="profile-stats" aria-label="Your numbers">
         <div className="profile-stat glass"><strong>{stats.habits}</strong><span>Habits</span></div>
         <div className="profile-stat glass"><strong>{stats.checkIns.toLocaleString()}</strong><span>Check-ins</span></div>
         <div className="profile-stat glass"><strong>{stats.best}</strong><span>Best run</span></div>
+      </section>
+
+      <section className="stack" aria-label="Rewards">
+        <h3 className="group-label rewards-label">
+          Rewards <span className="section-note">{earned.length} of {REWARDS.length}</span>
+        </h3>
+        <div className="reward-grid glass">
+          {REWARDS.map(r => {
+            const has = earned.includes(r.id);
+            return (
+              <button
+                key={r.id}
+                type="button"
+                className={`reward-tile ${has ? '' : 'is-locked'}`}
+                onClick={() => onOpenReward(r.id)}
+                aria-label={has ? `${r.title}, collected` : `${r.title}, not collected yet`}
+              >
+                <img src={REWARD_ART[r.id]} alt="" width={64} height={64} loading="lazy" />
+                <span>{r.title}</span>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {sync.status !== 'off' && !sync.user && (

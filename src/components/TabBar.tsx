@@ -7,10 +7,10 @@ const TABS: { id: Tab; label: string; icon: UiIconName }[] = [
   { id: 'today', label: 'Today', icon: 'home' },
   { id: 'habits', label: 'Habits', icon: 'explore' },
   { id: 'progress', label: 'Progress', icon: 'progress' },
-  { id: 'profile', label: 'Profile', icon: 'profile' },
 ];
 
-/** The floating dock: a glass pill of tabs (the active one grows and shows its name) and an add button. */
+/** The floating dock: a glass pill of tabs (the active one grows and shows its name) and an add button.
+ *  Profile isn't a tab: it opens from the avatar at the top right of every screen. */
 export function TabBar({ tab, onChange, onAdd }: { tab: Tab; onChange: (tab: Tab) => void; onAdd: () => void }) {
   return (
     <div className="dock">

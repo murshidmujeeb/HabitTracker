@@ -177,6 +177,14 @@ export const bestStreak = (data: Data, habit: Habit, today: DayKey) => {
   return best;
 };
 
+/** Good, then a miss, then good again right away: the person came back after missing one. */
+export const bouncedBack = (data: Data, habit: Habit, today: DayKey) => {
+  if (habit.kind === 'quit') return false;
+  const periods = periodsOf(data, habit, today);
+  return periods.some((p, i) =>
+    i > 0 && periods[i - 1].success && !p.success && !p.open && periods[i + 1]?.success === true);
+};
+
 export const streakUnit = (habit: Habit, n: number) => {
   if (habit.schedule.type === 'weekly') return n === 1 ? 'week' : 'weeks';
   return n === 1 ? 'day' : 'days';

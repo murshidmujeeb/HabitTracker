@@ -11,10 +11,16 @@ export interface Prefs {
   sleep: string;
   /** Areas picked during setup (see presets.ts). */
   focus: string[];
+  /** Rewards already celebrated on this device (see rewards.ts). */
+  rewardsSeen: string[];
+  /** Monday of the last week whose recap was shown. */
+  recapSeen: string;
 }
 
 const KEY = 'habitTracker.prefs';
-const DEFAULTS: Prefs = { onboarded: false, name: '', wake: '07:00', sleep: '23:00', focus: [] };
+const DEFAULTS: Prefs = {
+  onboarded: false, name: '', wake: '07:00', sleep: '23:00', focus: [], rewardsSeen: [], recapSeen: '',
+};
 
 const read = (): Prefs => {
   try {
