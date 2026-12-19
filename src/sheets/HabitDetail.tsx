@@ -42,7 +42,6 @@ export function HabitDetail({ habit, data, today, day: initialDay, onEdit, onSli
   return (
     <Sheet title={habit.name} onClose={onClose} bare>
       <div className={`detail c-${habit.color}`}>
-        <div className="sheet-grabber" aria-hidden="true" />
         <div className="detail-hero">
           <HabitIcon icon={habit.emoji} name={habit.name} color={habit.color} size="xl" />
           <div className="detail-hero-text">

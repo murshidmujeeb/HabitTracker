@@ -16,10 +16,9 @@ It works offline, and with an account your habits sync across all your devices.
   after a miss, so one bad day never wipes out your progress. A "Get back on track today" nudge
   appears after a missed day. Streaks are shown, but never shamed. The wording stays simple and
   kind throughout.
-- **Quick start.** First-run setup asks what you want to work on and when your day starts, then
-  suggests 2–3 starter habits, shows what they add up to in a year ("Your year ahead": 20 minutes
-  of walking a day is about 122 hours) and ends with a *Hold to commit* button. More ideas live on
-  the Habits tab.
+- **Quick start.** First-run setup asks what you want to work on and when your day starts and ends
+  (picked on a scrolling time wheel), then suggests 2–3 starter habits. More ideas live on the
+  Habits tab.
 - **Rewards.** Nine 3D keepsakes for milestones: the first check-in, 3, 7, 21 and 66 in a row,
   a perfect week, coming back the day after a miss, 100 check-ins, and a week free on a quit habit.
   Each one is celebrated once (with a share image), and the collection lives in Profile. Rewards are
@@ -40,8 +39,16 @@ about 66 days on average to become automatic, and that a single missed day hardl
 
 - Dark olive and black with one lime accent. Lime always means "you, now, done": today, the active
   tab, check-offs, progress and the main button. White marks other selections.
-- Frosted-glass cards over a soft background glow, the Plus Jakarta Sans typeface, and a floating
-  tab bar with a separate add button.
+- Calm, solid cards with no borders or glass, 24 px side margins and an 8 px spacing grid, six text
+  sizes, the Plus Jakarta Sans typeface, and a floating tab bar with a separate add button. The
+  rules are written down at the top of `src/styles.css`.
+- Photos are one studio set: a different person for each topic, close up, in front of the same
+  glowing olive backdrop, lit with a lime edge and dressed only in lime, olive and black. Keep new
+  photos to that recipe, with the face in the upper part of the picture.
+- Small animations make it feel alive: a check-off fills its ring, draws the tick and throws a few
+  sparks; screens glide in from the side of their tab and lists ease in one card at a time; sheets
+  spring up and can be pulled down to close; and finishing the last habit of the day sets off
+  confetti once a day. All of it is switched off when the phone asks for reduced motion.
 - Habits show 3D pictures (`src/assets/icons3d`, 64 of them) and rewards have their own
   (`src/assets/rewards`). Like the photos in `src/assets/photos`, they were made for this app with
   Google Flow (AI-generated), cut out from their background and saved as small WebP files. To add a
@@ -107,7 +114,7 @@ src/
   screens/              Onboarding (welcome + setup), Today, Habits, Progress, Profile
   sheets/               habit details + calendar, habit editor, tough days, rewards, weekly recap, new password
   components/           building blocks (habit cards, dock, icons, avatar, sign-in sheet, ring, toast,
-                        hold-to-commit button, share images…)
+                        time wheel, share images…)
   assets/photos/        photos for the welcome screen, Today and topic cards
   assets/icons3d/       3D habit pictures
   assets/rewards/       3D reward pictures
@@ -117,7 +124,6 @@ src/
     presets.ts          starter habits and focus areas
     rewards.ts          the rewards and which ones are earned
     recap.ts            the weekly recap
-    projection.ts       what a habit adds up to in a year
     prefs.ts            your name, wake-up time, bedtime, setup done, rewards and recap already shown
     habitIcons.ts       habit picture choices and picking one from a habit's name
     icon-data.ts        the interface icons (made by scripts/build-icons.mjs, don't edit)

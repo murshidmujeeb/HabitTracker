@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { AuthSheet } from '../components/AuthForm';
-import { HoldButton } from '../components/HoldButton';
 import { HabitIcon, Icon } from '../components/Icon';
 import { TIME_LABEL } from '../components/labels';
 import { AREA_PHOTOS, WELCOME_PHOTOS } from '../components/photos';
+import { Rolling, TimeWheel, formatTime, sleepLength } from '../components/TimeWheel';
 import { type Prefs, setPrefs } from '../lib/prefs';
 import { FOCUS_AREAS, presetInput, presetsFor, type Preset } from '../lib/presets';
-import { projectYear } from '../lib/projection';
 import { describeSchedule } from '../lib/stats';
 import { addHabit } from '../lib/store';
 
@@ -17,16 +16,16 @@ const SLIDES = [
 ];
 
 /** Steps after the welcome screen. */
-const STEPS = 5;
+const STEPS = 4;
 
-/** First run: a welcome, your name, what to work on, when your day runs, 2–3 habits to begin with,
- *  and what they add up to in a year (held down to commit). */
+/** First run: a welcome, your name, what to work on, when your day runs, and 2–3 habits to begin with. */
 export function Onboarding({ prefs, canSignIn }: { prefs: Prefs; canSignIn: boolean }) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState(prefs.name);
   const [focus, setFocus] = useState<string[]>(prefs.focus);
   const [wake, setWake] = useState(prefs.wake);
   const [sleep, setSleep] = useState(prefs.sleep);
+  const [setting, setSetting] = useState<'wake' | 'sleep'>('wake');
   const [picked, setPicked] = useState<string[]>([]);
   const [signingIn, setSigningIn] = useState(false);
 
@@ -115,7 +114,6 @@ export function Onboarding({ prefs, canSignIn }: { prefs: Prefs; canSignIn: bool
                 <img src={AREA_PHOTOS[area.id]} alt="" loading="lazy" />
                 <span className="focus-check" aria-hidden="true"><Icon name="check" size={16} /></span>
                 <strong>{area.label}</strong>
-                <small>{area.blurb}</small>
               </button>
             ))}
           </div>
@@ -127,18 +125,22 @@ export function Onboarding({ prefs, canSignIn }: { prefs: Prefs; canSignIn: bool
           <span className="eyebrow">Your rhythm</span>
           <h1 className="ob-title">When does your day start and end?</h1>
           <p className="ob-text">So the app knows what counts as your morning and evening.</p>
-          <div className="time-cards">
-            <label className="time-card glass">
-              <span className="row-icon"><Icon name="morning" size={26} fill /></span>
-              <span className="time-card-label">I wake up<small>Morning starts here</small></span>
-              <input className="time-input" type="time" value={wake} onChange={e => e.target.value && setWake(e.target.value)} />
-            </label>
-            <label className="time-card glass">
-              <span className="row-icon"><Icon name="evening" size={26} fill /></span>
-              <span className="time-card-label">I go to bed<small>Time to wind down</small></span>
-              <input className="time-input" type="time" value={sleep} onChange={e => e.target.value && setSleep(e.target.value)} />
-            </label>
+          <div className="time-tabs" role="tablist" aria-label="Which time to set">
+            <button type="button" role="tab" className="time-tab" aria-selected={setting === 'wake'} onClick={() => setSetting('wake')}>
+              <span className="time-tab-label"><Icon name="sun" size={18} fill={setting === 'wake'} /> I wake up</span>
+              <strong><Rolling text={formatTime(wake)} /></strong>
+            </button>
+            <button type="button" role="tab" className="time-tab" aria-selected={setting === 'sleep'} onClick={() => setSetting('sleep')}>
+              <span className="time-tab-label"><Icon name="moon" size={18} fill={setting === 'sleep'} /> I go to bed</span>
+              <strong><Rolling text={formatTime(sleep)} /></strong>
+            </button>
           </div>
+          <TimeWheel
+            value={setting === 'wake' ? wake : sleep}
+            onChange={setting === 'wake' ? setWake : setSleep}
+            label={setting === 'wake' ? 'Wake-up time' : 'Bedtime'}
+          />
+          <p className="time-note">About <Rolling text={sleepLength(sleep, wake)} /> of sleep</p>
         </div>
       )}
 
@@ -160,30 +162,6 @@ export function Onboarding({ prefs, canSignIn }: { prefs: Prefs; canSignIn: bool
         </div>
       )}
 
-      {step === 5 && (
-        <div className="ob-body">
-          <span className="eyebrow">Your year ahead</span>
-          <h1 className="ob-title">Look what a year adds up to</h1>
-          <p className="ob-text">Keep these going and here’s where you’ll be this time next year.</p>
-          <div className="year-list">
-            {chosen.map(preset => {
-              const year = projectYear(preset);
-              return (
-                <div key={preset.key} className={`year-row glass c-${preset.color}`}>
-                  <HabitIcon icon={preset.emoji} name={preset.name} color={preset.color} />
-                  <span className="habit-body">
-                    <span className="habit-name">{preset.name}</span>
-                    <span className="habit-sub">{presetDetail(preset)}</span>
-                  </span>
-                  <span className="year-value"><strong>{year.value}</strong><small>{year.label}</small></span>
-                </div>
-              );
-            })}
-          </div>
-          <p className="footnote">Missed days are fine. Even half of this would be a big change.</p>
-        </div>
-      )}
-
       <div className="ob-actions">
         {step === 1 && (
           <button type="submit" form="name-form" className="btn btn-primary btn-lg btn-block">
@@ -200,17 +178,11 @@ export function Onboarding({ prefs, canSignIn }: { prefs: Prefs; canSignIn: bool
         )}
         {step === 4 && (
           <>
-            <button type="button" className="btn btn-primary btn-lg btn-block" onClick={picked.length ? () => setStep(5) : finish}>
-              {picked.length ? `Continue with ${picked.length} ${picked.length === 1 ? 'habit' : 'habits'}` : 'Start without habits'}
+            <button type="button" className="btn btn-primary btn-lg btn-block" onClick={finish}>
+              {picked.length ? `Start with ${picked.length} ${picked.length === 1 ? 'habit' : 'habits'}` : 'Start without habits'}
               <Icon name="arrow" size={18} />
             </button>
             {picked.length > 4 && <p className="footnote" style={{ textAlign: 'center' }}>Tip: starting with fewer makes it easier to keep going.</p>}
-          </>
-        )}
-        {step === 5 && (
-          <>
-            <HoldButton label="Hold to commit" doneLabel="You’re in. Let’s go!" onDone={finish} />
-            <p className="footnote" style={{ textAlign: 'center' }}>Press and hold to make it a promise to yourself.</p>
           </>
         )}
       </div>

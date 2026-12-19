@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Celebration } from './components/Celebration';
 import { TabBar, type Tab } from './components/TabBar';
 import { Toast, type ToastMessage } from './components/Toast';
 import { type DayKey, startOfWeek } from './lib/dates';
@@ -7,7 +8,7 @@ import { setPrefs } from './lib/prefs';
 import type { Preset } from './lib/presets';
 import { lastWeekRecap } from './lib/recap';
 import { type RewardId, earnedRewards } from './lib/rewards';
-import { activeHabits } from './lib/stats';
+import { activeHabits, dayProgress } from './lib/stats';
 import { setDeleted } from './lib/store';
 import { HABIT_COLORS, type Habit, type HabitColor } from './lib/types';
 import { HabitsScreen } from './screens/HabitsScreen';
@@ -21,6 +22,11 @@ import { PasswordRecovery } from './sheets/PasswordRecovery';
 import { RecapSheet } from './sheets/RecapSheet';
 import { RewardSheet } from './sheets/RewardSheet';
 import { SlipSheet } from './sheets/SlipSheet';
+
+/** Tabs from left to right, so a new screen can glide in from the side it lives on. */
+const TAB_ORDER: Tab[] = ['today', 'habits', 'progress', 'profile'];
+
+const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 export default function App() {
   const data = useData();
@@ -37,6 +43,16 @@ export default function App() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   // A reward opened from the collection in Profile.
   const [viewReward, setViewReward] = useState<RewardId | null>(null);
+
+  // Which side the current screen came in from, worked out once per tab change.
+  const slide = useRef<{ tab: Tab; from: string }>({ tab, from: 'none' });
+  if (slide.current.tab !== tab) {
+    const step = TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(slide.current.tab);
+    slide.current = { tab, from: step > 0 ? 'right' : 'left' };
+  }
+  const from = slide.current.from;
+  // Each screen starts at the top.
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
 
   const hasHabits = activeHabits(data).length > 0;
 
@@ -94,6 +110,21 @@ export default function App() {
   }, []);
   const clearToast = useCallback(() => setToast(null), []);
 
+  // The moment the last habit of the day is checked off: confetti, once a day.
+  const todayProgress = dayProgress(data, today, today);
+  const allDone = todayProgress.total > 0 && todayProgress.done === todayProgress.total;
+  const wasAllDone = useRef(allDone);
+  const [party, setParty] = useState(false);
+  useEffect(() => {
+    if (allDone && !wasAllDone.current && prefs.onboarded && prefs.celebrated !== today) {
+      setPrefs({ celebrated: today });
+      if (prefersReducedMotion()) notify('All done for today. Nice work.');
+      else setParty(true);
+    }
+    wasAllDone.current = allDone;
+  }, [allDone, today, prefs.onboarded, prefs.celebrated, notify]);
+  const endParty = useCallback(() => setParty(false), []);
+
   if (!prefs.onboarded && !hasHabits && !sync.user) {
     return (
       <>
@@ -120,7 +151,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <main>
+      <main key={tab} className={`view from-${from}`}>
         {tab === 'today' && (
           <TodayScreen
             data={data}
@@ -219,6 +250,8 @@ export default function App() {
           notify={notify}
         />
       )}
+
+      {party && <Celebration onDone={endParty} />}
 
       <Toast toast={toast} onDone={clearToast} />
     </div>

@@ -4,6 +4,7 @@ import { Avatar, syncSummary } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 import { REWARD_ART } from '../components/rewardArt';
 import { ConfirmSheet, Sheet } from '../components/Sheet';
+import { Rolling, TimeWheel, formatTime } from '../components/TimeWheel';
 import { APP_VERSION } from '../config';
 import type { DayKey } from '../lib/dates';
 import type { UiIconName } from '../lib/icon-data';
@@ -209,13 +210,37 @@ interface TimeRowProps {
   onChange: (value: string) => void;
 }
 
+/** A setting row showing a time; tapping it opens a sheet with the time wheel. */
 function TimeRow({ icon, label, hint, value, onChange }: TimeRowProps) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const open = () => {
+    setDraft(value);
+    setEditing(true);
+  };
   return (
-    <label className="row">
-      <span className="row-icon is-lime"><Icon name={icon} size={20} fill /></span>
-      <span className="row-label">{label}<small>{hint}</small></span>
-      <input className="time-input" type="time" value={value} onChange={e => e.target.value && onChange(e.target.value)} />
-    </label>
+    <>
+      <button type="button" className="row" onClick={open}>
+        <span className="row-icon is-lime"><Icon name={icon} size={20} fill /></span>
+        <span className="row-label">{label}<small>{hint}</small></span>
+        <span className="row-value"><Rolling text={formatTime(value)} /></span>
+        <Icon name="next" size={18} className="row-chevron" />
+      </button>
+      {editing && (
+        <Sheet title={label} onClose={() => setEditing(false)}>
+          <div className="stack" style={{ gap: 24 }}>
+            <TimeWheel value={draft} onChange={setDraft} label={label} />
+            <button
+              type="button"
+              className="btn btn-primary btn-lg btn-block"
+              onClick={() => { onChange(draft); setEditing(false); }}
+            >
+              Save {formatTime(draft)}
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </>
   );
 }
 

@@ -15,11 +15,13 @@ export interface Prefs {
   rewardsSeen: string[];
   /** Monday of the last week whose recap was shown. */
   recapSeen: string;
+  /** The last day whose "all done" moment was celebrated (once a day at most). */
+  celebrated: string;
 }
 
 const KEY = 'habitTracker.prefs';
 const DEFAULTS: Prefs = {
-  onboarded: false, name: '', wake: '07:00', sleep: '23:00', focus: [], rewardsSeen: [], recapSeen: '',
+  onboarded: false, name: '', wake: '07:00', sleep: '23:00', focus: [], rewardsSeen: [], recapSeen: '', celebrated: '',
 };
 
 const read = (): Prefs => {

@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { useSyncState } from '../lib/hooks';
 import { sendPasswordReset, signIn, signUp } from '../lib/sync';
 import { Icon } from './Icon';
-import { AREA_PHOTOS } from './photos';
+import { WELCOME_PHOTOS } from './photos';
 import { Sheet } from './Sheet';
 
 type AuthMode = 'signin' | 'signup' | 'reset';
@@ -69,7 +69,7 @@ export function AuthSheet({ onClose, startWith = 'signup' }: { onClose: () => vo
     <Sheet title={heading.title} onClose={onClose} bare>
       <form className="auth" onSubmit={submit}>
         <div className="auth-hero">
-          <img src={AREA_PHOTOS.quit} alt="" />
+          <img src={WELCOME_PHOTOS[0]} alt="" />
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             <Icon name="close" size={20} />
           </button>
